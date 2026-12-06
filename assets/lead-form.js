@@ -12,7 +12,16 @@
  *     String(success).trim()==="true" 才算送达。
  *     {"success":"false"} 也是 HTTP 200，不能用真值判断，也不能只看 {ok:true}
  *   - 降级（抛错 / 非 2xx / 响应非 JSON / success 不是 "true" / 超时）：
- *     展示交付面板（复制询盘内容 + 拨号链接 + 微信提示）
+ *     展示交付面板（复制询盘内容 + 拨号链接 + 微信提示 + **邮件直达**）
+ *
+ * 2026-12-07 实测补一条：formsubmit.co 整个源站挂了（HTTP 521 / Cloudflare
+ * "error code: 521"，连 https://formsubmit.co/ 根路径也是 521，同期其它站点
+ * 全部 200 ⇒ 是它自己的服务端故障，不是本机网络）。
+ * ⇒ 那时全站 1402 个在线询盘入口**全部**投递失败，只剩「复制内容→微信」
+ * 这条纯手工路径（客户要自己切 App、手动粘贴）⇒ 线索大量流失。
+ * ⇒ 降级面板里必须有一条**不依赖任何第三方服务**的交付通道：
+ *   mailto: 用客户自己的邮件客户端直发到 xiaoyi55@126.com，主题和正文
+ *   都已带好 ⇒ 一次点击即交付，不需要客户做任何复制粘贴动作。
  */
 (function () {
   "use strict";
@@ -21,6 +30,8 @@
   var TIMEOUT_MS = 15000;
   var PHONE_RE = /^1[3-9]\d{9}$/;
   var WEIXIN_PHONE = "13073398902";
+  // 询盘收件邮箱（与 formsubmit.co 的接收地址同一个）⇒ 降级时邮件直达也落到同一信箱
+  var MAILBOX = "xiaoyi55@126.com";
   var SUCCESS_TEXT = "已收到您的需求，报价单会发到微信 " + WEIXIN_PHONE;
   var SUBJECT_BY_FORM = {
     homepage_quote: "【官网首页询盘】aiqiangban.com",
@@ -119,20 +130,100 @@
       "background:#eaf7ea;border:1px solid #b6dfb6;border-radius:8px;padding:14px 16px;margin:14px 0;color:#1e6b1e;font-weight:700";
   }
 
+  function filled(value, hint) {
+    var v = String(value == null ? "" : value).trim();
+    return v ? v : hint;
+  }
+
   function buildInquiryText(data) {
     // 销售看的是微信消息，不是 URL 串 ⇒ 优先显示「咨询主题」+ 解码后的来源落地页
     var topic = data.topic || "（未指定）";
     var origin = data.origin_page || data.source_page;
+    // 空字段写成「（未填）」而不是留空 ⇒ 客户一眼知道哪些信息要补，
+    // 不会把一张半空的表当成「已经报过了」发出去。
     return (
       "【网站询盘】\n" +
       "咨询主题：" + topic + "\n" +
-      "姓名：" + data.name + "\n" +
-      "电话：" + data.phone + "\n" +
-      "项目城市：" + data.city + "\n" +
-      "面积/工程量：" + data.area + "\n" +
-      "需求：" + data.message + "\n" +
+      "姓名：" + filled(data.name, "（未填）") + "\n" +
+      "电话：" + filled(data.phone, "（未填）") + "\n" +
+      "项目城市：" + filled(data.city, "（未填）") + "\n" +
+      "面积/工程量：" + filled(data.area, "（未填）") + "\n" +
+      "需求：" + filled(data.message, "（未填）") + "\n" +
       "来源页：" + origin
     );
+  }
+
+  // 邮件直达链接：不依赖任何第三方服务，客户点一下就在自己的邮件客户端里
+  // 打开一封写好的询盘（主题带来源页，正文带全部字段）⇒ 一次点击即交付。
+  // 主题里的换行/中文要编码，否则部分邮件客户端会把参数截断。
+  // formId 传进来 ⇒ 主题与在线提交那条路径完全一致（大哥能分清首页/询价页来源）。
+  function buildMailtoHref(formId, data) {
+    var subject = emailSubject(formId, data.topic || "");
+    var body = buildInquiryText(data);
+    return (
+      "mailto:" + MAILBOX +
+      "?subject=" + encodeURIComponent(subject) +
+      "&body=" + encodeURIComponent(body)
+    );
+  }
+
+  // 表单里已填内容 → 交付数据（与在线提交那条路径共用同一份结构）
+  function collectFormData(form) {
+    return {
+      name: fieldValue(form, "name"),
+      phone: normalizePhone(fieldValue(form, "phone")),
+      city: fieldValue(form, "city"),
+      area: fieldValue(form, "area"),
+      message: fieldValue(form, "message"),
+      source_page: window.location.pathname + window.location.search,
+      topic: getParam("from") || "",
+      origin_page: getParam("url") || ""
+    };
+  }
+
+  // 「常驻交付通道」：页面上一眼能看到的邮件直达入口。
+  // 为什么要常驻（而不是只在提交失败后才显示）：
+  //   2026-12-07 实测 formsubmit.co 整站 521 ⇒ 每个访客提交后都要等失败，
+  //   等到了才看到降级面板 ⇒ 一部分人等不到就走了，询盘直接丢。
+  //   通道常驻 ⇒ 不依赖任何第三方服务是否在线，也不依赖客户愿不愿意等。
+  // 客户填了表单后，这个链接会自动带上已填内容 ⇒ 一次点击即交付，不用手打。
+  function wireDirectMailLinks() {
+    var links = document.querySelectorAll("[data-lead-direct-mail]");
+    if (!links.length) return;
+
+    function update(link) {
+      var formId = link.getAttribute("data-lead-direct-mail");
+      var form = document.querySelector('[data-lead-form="' + formId + '"]');
+      if (!form) return;
+      link.href = buildMailtoHref(formId, collectFormData(form));
+    }
+
+    var forms = document.querySelectorAll("[data-lead-form]");
+    for (var i = 0; i < forms.length; i++) {
+      (function (form) {
+        var fields = form.querySelectorAll("input[name], textarea[name], select[name]");
+        for (var j = 0; j < fields.length; j++) {
+          var evt = fields[j].tagName === "SELECT" ? "change" : "input";
+          fields[j].addEventListener(evt, function () {
+            for (var k = 0; k < links.length; k++) {
+              if (links[k].getAttribute("data-lead-direct-mail") === formIdOf(form)) {
+                update(links[k]);
+              }
+            }
+          });
+        }
+      })(forms[i]);
+    }
+
+    for (var k = 0; k < links.length; k++) {
+      update(links[k]);
+    }
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", wireDirectMailLinks);
+  } else {
+    wireDirectMailLinks();
   }
 
   function copyText(textarea, statusNode) {
@@ -230,6 +321,17 @@
       copyText(textarea, status);
     });
     box.appendChild(copyBtn);
+
+    // 邮件直达：点一下就在客户自己的邮件客户端里打开一封写好的询盘。
+    // 放在「复制」前面 —— 复制还要客户自己切 App 粘贴，邮件是一次点击就交付。
+    var mailLink = document.createElement("a");
+    mailLink.className = "aiq-lead-mailto";
+    mailLink.href = buildMailtoHref(formIdOf(form), data);
+    mailLink.setAttribute("data-lead-action", "email");
+    mailLink.style.cssText =
+      "display:inline-block;background:#1a7f37;color:#fff;border-radius:6px;padding:10px 16px;font:inherit;font-weight:700;text-decoration:none;margin:0 8px 8px 0";
+    setText(mailLink, "一键发邮件给我们");
+    box.appendChild(mailLink);
 
     var telLink = document.createElement("a");
     telLink.className = "aiq-lead-tel";
