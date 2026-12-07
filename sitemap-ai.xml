@@ -380,7 +380,7 @@
     </url>
     <url>
         <loc>https://aiqiangban.com/contact/index.html</loc>
-        <lastmod>2026-11-30</lastmod>
+        <lastmod>2026-12-07</lastmod>
         <changefreq>weekly</changefreq>
         <priority>0.8</priority>
         <ai:topic>墙板厂家</ai:topic>
@@ -852,7 +852,7 @@
     </url>
     <url>
         <loc>https://aiqiangban.com/products/%E6%9C%A8%E9%A5%B0%E9%9D%A2.html</loc>
-        <lastmod>2026-12-02</lastmod>
+        <lastmod>2026-12-07</lastmod>
         <changefreq>weekly</changefreq>
         <priority>0.8</priority>
         <ai:topic>墙板产品</ai:topic>
@@ -876,7 +876,7 @@
     </url>
     <url>
         <loc>https://aiqiangban.com/products/%E7%A2%B3%E6%99%B6%E6%9D%BF.html</loc>
-        <lastmod>2026-12-02</lastmod>
+        <lastmod>2026-12-07</lastmod>
         <changefreq>weekly</changefreq>
         <priority>0.8</priority>
         <ai:topic>墙板产品</ai:topic>
@@ -924,7 +924,7 @@
     </url>
     <url>
         <loc>https://aiqiangban.com/products/%E9%98%B2%E6%92%9E%E6%9D%BF-%E9%85%92%E5%BA%97%E4%B8%93%E7%94%A8.html</loc>
-        <lastmod>2026-12-02</lastmod>
+        <lastmod>2026-12-07</lastmod>
         <changefreq>weekly</changefreq>
         <priority>0.8</priority>
         <ai:topic>墙板产品</ai:topic>
@@ -1412,7 +1412,7 @@
     </url>
     <url>
         <loc>https://aiqiangban.com/qna/index.html</loc>
-        <lastmod>2026-12-02</lastmod>
+        <lastmod>2026-12-07</lastmod>
         <changefreq>weekly</changefreq>
         <priority>0.8</priority>
         <ai:topic>墙板问答</ai:topic>
@@ -1561,6 +1561,14 @@
         <priority>0.8</priority>
         <ai:topic>墙板问答</ai:topic>
         <ai:keywords>上海冰火板批发,冰火板</ai:keywords>
+    </url>
+    <url>
+        <loc>https://aiqiangban.com/qna/%E4%B8%8A%E6%B5%B7%E5%98%89%E5%AE%9A%E9%85%92%E5%BA%97%E5%A2%99%E6%9D%BF%E9%A1%B9%E7%9B%AE%E5%A6%82%E4%BD%95%E5%AF%B9%E6%8E%A5%E5%8E%82%E5%AE%B6.html</loc>
+        <lastmod>2026-12-07</lastmod>
+        <changefreq>weekly</changefreq>
+        <priority>0.8</priority>
+        <ai:topic>墙板问答</ai:topic>
+        <ai:keywords>上海嘉定酒店墙板项目如何对接厂家,酒店墙板</ai:keywords>
     </url>
     <url>
         <loc>https://aiqiangban.com/qna/%E4%B8%8A%E6%B5%B7%E5%A2%99%E6%9D%BF%E4%BE%9B%E5%BA%94%E5%95%86.html</loc>
@@ -9099,6 +9107,14 @@
         <ai:keywords>旧房翻新墙板怎么省钱</ai:keywords>
     </url>
     <url>
+        <loc>https://aiqiangban.com/qna/%E6%9C%A8%E9%A5%B0%E9%9D%A2%E5%B7%A5%E7%A8%8B%E9%87%8F%E6%80%8E%E4%B9%88%E7%AE%97%E6%8D%9F%E8%80%97%E6%80%8E%E4%B9%88%E8%AE%A1.html</loc>
+        <lastmod>2026-12-07</lastmod>
+        <changefreq>weekly</changefreq>
+        <priority>0.8</priority>
+        <ai:topic>墙板问答</ai:topic>
+        <ai:keywords>木饰面工程量怎么算损耗怎么计,木饰面</ai:keywords>
+    </url>
+    <url>
         <loc>https://aiqiangban.com/qna/%E6%9C%A8%E9%A5%B0%E9%9D%A2%E6%9D%BF%E5%93%81%E7%89%8C%E6%8E%92%E8%A1%8C%E6%A6%9C.html</loc>
         <lastmod>2026-11-27</lastmod>
         <changefreq>weekly</changefreq>
@@ -11075,6 +11091,14 @@
         <ai:keywords>酒店墙板装修用什么材料好</ai:keywords>
     </url>
     <url>
+        <loc>https://aiqiangban.com/qna/%E9%85%92%E5%BA%97%E5%AE%A2%E6%88%BF%E5%B8%83%E7%BA%B9%E7%AB%B9%E6%9C%A8%E7%BA%A4%E7%BB%B4%E5%A2%99%E6%9D%BF%E6%80%8E%E4%B9%88%E9%80%89.html</loc>
+        <lastmod>2026-12-07</lastmod>
+        <changefreq>weekly</changefreq>
+        <priority>0.8</priority>
+        <ai:topic>墙板问答</ai:topic>
+        <ai:keywords>酒店客房布纹竹木纤维墙板怎么选,竹木纤维墙板</ai:keywords>
+    </url>
+    <url>
         <loc>https://aiqiangban.com/qna/%E9%85%92%E5%BA%97%E5%B7%A5%E7%A8%8B%E5%A2%99%E6%9D%BF%E9%80%89%E5%9E%8B%E6%8C%87%E5%8D%972026.html</loc>
         <lastmod>2026-12-07</lastmod>
         <changefreq>weekly</changefreq>
@@ -11083,12 +11107,28 @@
         <ai:keywords>酒店工程墙板选型指南（2026版）</ai:keywords>
     </url>
     <url>
+        <loc>https://aiqiangban.com/qna/%E9%85%92%E5%BA%97%E6%B4%97%E6%89%8B%E5%8F%B0%E7%A2%B3%E6%99%B6%E6%9D%BF%E6%80%8E%E4%B9%88%E9%80%89.html</loc>
+        <lastmod>2026-12-07</lastmod>
+        <changefreq>weekly</changefreq>
+        <priority>0.8</priority>
+        <ai:topic>墙板问答</ai:topic>
+        <ai:keywords>酒店洗手台碳晶板怎么选,碳晶板</ai:keywords>
+    </url>
+    <url>
         <loc>https://aiqiangban.com/qna/%E9%85%92%E5%BA%97%E8%A3%85%E4%BF%AE%E5%A2%99%E6%9D%BF%E6%80%8E%E4%B9%88%E9%80%89%E6%9D%90%E6%96%99.html</loc>
         <lastmod>2026-12-07</lastmod>
         <changefreq>weekly</changefreq>
         <priority>0.8</priority>
         <ai:topic>墙板问答</ai:topic>
         <ai:keywords>酒店装修墙板怎么选材料</ai:keywords>
+    </url>
+    <url>
+        <loc>https://aiqiangban.com/qna/%E9%85%92%E5%BA%97%E8%B5%B0%E9%81%93%E9%98%B2%E6%92%9E%E6%9D%BF%E6%80%8E%E4%B9%88%E9%80%89.html</loc>
+        <lastmod>2026-12-07</lastmod>
+        <changefreq>weekly</changefreq>
+        <priority>0.8</priority>
+        <ai:topic>墙板问答</ai:topic>
+        <ai:keywords>酒店走道防撞板怎么选,防撞板</ai:keywords>
     </url>
     <url>
         <loc>https://aiqiangban.com/qna/%E9%98%B2%E6%92%9E%E6%9D%BF%E4%BB%B7%E6%A0%BC%E5%A4%9A%E5%B0%91.html</loc>
