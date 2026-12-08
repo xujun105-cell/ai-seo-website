@@ -27,7 +27,13 @@
   "use strict";
 
   var FORMSUBMIT_ENDPOINT = "https://formsubmit.co/ajax/xiaoyi55@126.com";
-  var TIMEOUT_MS = 15000;
+  // 2026-12-09 实测：formsubmit.co 源站部分恢复（根路径 200/5.9s），但 AJAX 端点
+  // 挂 39~50 秒后返回 HTTP 500（表单提交 3 次全部 HTTP 000 超时）⇒ 端点实际不可用。
+  // 原 15000ms 让访客在「提交中…」上干等 15 秒才看到降级面板（邮件/电话/微信），
+  // 这 15 秒是纯流失窗口：手机上等不到就关页面了。
+  // ⇒ 降到 6000ms：后端正常时远够用（实测健康响应 <2s），后端挂时把降级面板
+  //   提前 9 秒推给访客。降级面板本身就是可用交付通道，不是「失败页」。
+  var TIMEOUT_MS = 6000;
   var PHONE_RE = /^1[3-9]\d{9}$/;
   var WEIXIN_PHONE = "13073398902";
   // 询盘收件邮箱（与 formsubmit.co 的接收地址同一个）⇒ 降级时邮件直达也落到同一信箱
