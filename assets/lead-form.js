@@ -34,6 +34,16 @@
   // ⇒ 降到 6000ms：后端正常时远够用（实测健康响应 <2s），后端挂时把降级面板
   //   提前 9 秒推给访客。降级面板本身就是可用交付通道，不是「失败页」。
   var TIMEOUT_MS = 6000;
+  // 端点熔断：formsubmit.co 的 AJAX 端点已连续多日不可用（2026-12-10/12-11 日报实测
+  // HTTP 0 超时；2026-12-11 23:39 复测 40 秒后返回 Cloudflare "error code: 521"）。
+  // 端点挂着时，每个访客都要先在「提交中…」上干等 TIMEOUT_MS 才看到降级面板 ——
+  // 那几秒是纯流失窗口（手机上等不到就关页面了）。
+  // ⇒ 记住上一次失败，TTL 内把等待窗口压到 SHORT_TIMEOUT_MS；
+  //   端点一旦成功立刻清掉记忆，恢复正常等待。TTL 取 30 分钟：够短，
+  //   端点恢复后不需要人工干预就能自动回到正常路径。
+  var SHORT_TIMEOUT_MS = 1500;
+  var FAIL_TTL_MS = 30 * 60 * 1000;
+  var FAIL_KEY = "aiqiangban_lead_ep_fail_ts";
   var PHONE_RE = /^1[3-9]\d{9}$/;
   var WEIXIN_PHONE = "13073398902";
   // 询盘收件邮箱（与 formsubmit.co 的接收地址同一个）⇒ 降级时邮件直达也落到同一信箱
@@ -171,6 +181,40 @@
       "?subject=" + encodeURIComponent(subject) +
       "&body=" + encodeURIComponent(body)
     );
+  }
+
+  // 短信直达：与邮件同一个思路，但走客户手机自带的短信应用 ——
+  // 邮件客户端在手机上常常没登录/没配置（尤其是安卓），短信是**每台手机都能发**的。
+  // 2026-12-11 实测：全站 0 个 sms: 通道，而 AJAX 端点已连续多日不可用
+  // ⇒ 降级面板里必须有一条不依赖任何第三方服务、也不依赖邮件客户端的通道。
+  // sms: 的 body 参数各家客户端支持不一（iOS 用 ?body=，部分安卓用 ?body= 也认），
+  // 用 ?body= 是兼容性最广的写法。
+  function buildSmsHref(data) {
+    var body = buildInquiryText(data);
+    return "sms:" + WEIXIN_PHONE + "?body=" + encodeURIComponent(body);
+  }
+
+  // 端点熔断记忆：读/写 localStorage，全程 try/catch（隐私模式下 localStorage 会抛）。
+  function endpointRecentlyFailed() {
+    try {
+      var ts = parseInt(window.localStorage.getItem(FAIL_KEY) || "0", 10);
+      if (!ts) return false;
+      return (new Date().getTime() - ts) < FAIL_TTL_MS;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function markEndpointFailed() {
+    try {
+      window.localStorage.setItem(FAIL_KEY, String(new Date().getTime()));
+    } catch (e) {}
+  }
+
+  function clearEndpointFailed() {
+    try {
+      window.localStorage.removeItem(FAIL_KEY);
+    } catch (e) {}
   }
 
   // 表单里已填内容 → 交付数据（与在线提交那条路径共用同一份结构）
@@ -339,6 +383,17 @@
     setText(mailLink, "一键发邮件给我们");
     box.appendChild(mailLink);
 
+    // 短信直达：手机上邮件客户端常常没配置，短信是每台手机都能发的通道。
+    // 与邮件并列，不替代它 —— 客户用哪个顺手就用哪个。
+    var smsLink = document.createElement("a");
+    smsLink.className = "aiq-lead-sms";
+    smsLink.href = buildSmsHref(data);
+    smsLink.setAttribute("data-lead-action", "sms");
+    smsLink.style.cssText =
+      "display:inline-block;background:#0b6bcb;color:#fff;border-radius:6px;padding:10px 16px;font:inherit;font-weight:700;text-decoration:none;margin:0 8px 8px 0";
+    setText(smsLink, "一键发短信给我们");
+    box.appendChild(smsLink);
+
     var telLink = document.createElement("a");
     telLink.className = "aiq-lead-tel";
     telLink.href = "tel:13073398902";
@@ -444,9 +499,13 @@
       }
     }
 
-    function degrade(reason) {
+    // isEndpointFailure：只有「真的打到了 formsubmit 端点并且失败」才算端点故障。
+    // 不走 formsubmit 的表单（usesFormSubmit 为 false）降级时**不能**记失败 ——
+    // 否则一个跟端点无关的表单会把熔断记忆写脏，让真正走端点的访客白白被压到 1.5s。
+    function degrade(reason, isEndpointFailure) {
       if (timedOut) return; // 超时降级已触发，避免被后续 catch 覆盖
       done();
+      if (isEndpointFailure) markEndpointFailed();
       var old = form.querySelector(".aiq-lead-fallback");
       if (old && old.parentNode) old.parentNode.removeChild(old);
       var ok = form.querySelector(".aiq-lead-ok");
@@ -454,21 +513,26 @@
       showFallback(form, fallbackData, reason);
     }
 
+    // 端点已知挂着（TTL 内失败过）⇒ 等待窗口从 6s 压到 1.5s，
+    // 让访客早 4.5 秒看到可用的交付通道（邮件/短信/电话/微信）。
+    var waitMs = endpointRecentlyFailed() ? SHORT_TIMEOUT_MS : TIMEOUT_MS;
+
     timer = setTimeout(function () {
       timedOut = true;
       if (controller) {
         try { controller.abort(); } catch (e) {}
       }
       done();
+      markEndpointFailed();
       var old = form.querySelector(".aiq-lead-fallback");
       if (old && old.parentNode) old.parentNode.removeChild(old);
       var ok = form.querySelector(".aiq-lead-ok");
       if (ok && ok.parentNode) ok.parentNode.removeChild(ok);
       showFallback(form, fallbackData, "提交超时，请用下面的方式发送。");
-    }, TIMEOUT_MS);
+    }, waitMs);
 
     if (!usesFormSubmit(form)) {
-      degrade("在线提交没有被接收，请用下面的方式发送。");
+      degrade("在线提交没有被接收，请用下面的方式发送。", false);
       return;
     }
 
@@ -508,7 +572,7 @@
       .then(function (r) {
         if (timedOut) return;
         if (!r.ok) {
-          degrade("服务器未正常接收（HTTP " + r.status + "），请用下面的方式发送。");
+          degrade("服务器未正常接收（HTTP " + r.status + "），请用下面的方式发送。", true);
           return;
         }
         var json = null;
@@ -518,10 +582,11 @@
           json = null;
         }
         if (!isFormSubmitSuccess(json)) {
-          degrade("在线提交没有被接收，请用下面的方式发送。");
+          degrade("在线提交没有被接收，请用下面的方式发送。", true);
           return;
         }
         done();
+        clearEndpointFailed();
         var fb = form.querySelector(".aiq-lead-fallback");
         if (fb && fb.parentNode) fb.parentNode.removeChild(fb);
         var oldOk = form.querySelector(".aiq-lead-ok");
@@ -531,7 +596,7 @@
         window.aiqAnalytics.push({ action: "lead_form_success", code: json.code || "" });
       })
       .catch(function () {
-        degrade("网络或服务异常，请用下面的方式发送。");
+        degrade("网络或服务异常，请用下面的方式发送。", true);
       });
   }
 

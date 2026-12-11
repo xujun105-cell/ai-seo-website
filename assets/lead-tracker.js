@@ -34,6 +34,9 @@
     if (href.indexOf("mailto:") === 0) {
       writeEvent({ action: "email_click", label: link.textContent.trim(), href: href });
     }
+    if (href.indexOf("sms:") === 0) {
+      writeEvent({ action: "sms_click", label: link.textContent.trim(), href: href });
+    }
     var leadAction = link.getAttribute("data-lead-action");
     if (leadAction === "ask_quote") {
       writeEvent({ action: "ask_quote_click", label: link.textContent.trim(), href: href });
