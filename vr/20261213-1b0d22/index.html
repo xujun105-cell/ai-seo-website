@@ -1,0 +1,34 @@
+---
+sitemap: false
+layout: null
+---
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="robots" content="noindex, nofollow">
+<title>电动车门店效果图对接 360°全景</title>
+<link rel="stylesheet" href="/vr/lib/pannellum.css">
+<script src="/vr/lib/pannellum.js"></script>
+<style>
+html,body{margin:0;height:100%;background:#111;font-family:-apple-system,"PingFang SC",sans-serif}
+#pano{width:100%;height:100%}
+#bar{position:fixed;left:0;right:0;top:0;padding:10px 14px;background:linear-gradient(#000a,#0000);color:#fff;font-size:15px;z-index:2;pointer-events:none}
+#tip{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#000a;color:#fff;padding:6px 14px;border-radius:16px;font-size:13px;z-index:2;pointer-events:none}
+</style>
+</head>
+<body>
+<div id="bar">电动车门店效果图对接 360°全景</div>
+<div id="pano"></div>
+<div id="tip">手指拖动 360° 查看，双指缩放</div>
+<script>
+function fitHfov(){var a=innerWidth/innerHeight,v=88*Math.PI/180;return Math.min(110,Math.max(45,2*Math.atan(Math.tan(v/2)*a)*180/Math.PI));}
+var viewer = pannellum.viewer('pano', {type: 'cubemap',
+  cubeMap: ['front.jpg','right.jpg','back.jpg','left.jpg','up.jpg','down.jpg'], autoLoad: true,
+  autoRotate: -2, autoRotateInactivityDelay: 4000, showControls: false, hfov: fitHfov(), minHfov: 30, maxHfov: 120, compass: false});
+addEventListener('resize', function(){ viewer.setHfov(fitHfov(), false); });
+setTimeout(function(){document.getElementById('tip').style.display='none'}, 6000);
+</script>
+</body>
+</html>
