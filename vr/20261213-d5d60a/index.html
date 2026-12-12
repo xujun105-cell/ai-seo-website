@@ -23,8 +23,11 @@ html,body{margin:0;height:100%;background:#111;font-family:-apple-system,"PingFa
 <div id="pano"></div>
 <div id="tip">手指拖动 360° 查看，双指缩放</div>
 <script>
-pannellum.viewer('pano', {type: 'equirectangular', panorama: 'pano.jpg', autoLoad: true,
-  autoRotate: -2, autoRotateInactivityDelay: 4000, showControls: false, hfov: 100, compass: false});
+function fitHfov(){var a=innerWidth/innerHeight,v=88*Math.PI/180;return Math.min(110,Math.max(45,2*Math.atan(Math.tan(v/2)*a)*180/Math.PI));}
+var viewer = pannellum.viewer('pano', {type: 'cubemap',
+  cubeMap: ['front.jpg','right.jpg','back.jpg','left.jpg','up.jpg','down.jpg'], autoLoad: true,
+  autoRotate: -2, autoRotateInactivityDelay: 4000, showControls: false, hfov: fitHfov(), minHfov: 30, maxHfov: 120, compass: false});
+addEventListener('resize', function(){ viewer.setHfov(fitHfov(), false); });
 setTimeout(function(){document.getElementById('tip').style.display='none'}, 6000);
 </script>
 </body>
